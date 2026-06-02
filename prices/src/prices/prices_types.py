@@ -5,7 +5,7 @@ from datetime import date, time
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from annotated_types import Gt, MaxLen
+from annotated_types import Gt, MaxLen, MinLen
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -211,8 +211,19 @@ class ModelInfo(_Model):
         if isinstance(prices, list):
             if len(prices) == 0:
                 raise ValueError('model prices may not be empty')
-            if sum(p.constraint is None for p in prices) != 1:
-                raise ValueError('When multiple prices are provided, exactly one price must not have a constraint')
+            # Service tiers are orthogonal to time/date constraints: group by tier (None == default)
+            # and require exactly one unconstrained fallback within each tier group.
+            tiers: dict[str | None, int] = {}
+            for p in prices:
+                tiers[p.service_tier] = tiers.get(p.service_tier, 0) + (p.constraint is None)
+            if None not in tiers:
+                raise ValueError(
+                    'When multiple prices are provided, a default price without a service tier is required'
+                )
+            for service_tier, unconstrained_count in tiers.items():
+                if unconstrained_count != 1:
+                    tier_desc = 'the default tier' if service_tier is None else f'service tier {service_tier!r}'
+                    raise ValueError(f'Exactly one price for {tier_desc} must not have a constraint')
         return prices
 
     def is_free(self) -> bool:
@@ -307,6 +318,13 @@ class ConditionalPrice(_Model):
 
     constraint: StartDateConstraint | TimeOfDateConstraint | None = None
     """Timestamp when this price starts, None means this price is always valid."""
+    service_tier: Annotated[str, MinLen(1)] | None = None
+    """Provider-defined service tier this price applies to, e.g. a batch or priority tier.
+
+    `None` is the default/standard pricing, used when no tier or an unknown tier is requested.
+    Tier names are provider-specific (e.g. Google uses 'batch', 'flex', 'priority'); this is
+    deliberately a free-form string so the data model stays provider-agnostic.
+    """
     prices: ModelPrice
     """Prices for this condition."""
 

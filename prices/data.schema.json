@@ -212,6 +212,12 @@
           "description": "Timestamp when this price starts, None means this price is always valid.",
           "title": "Constraint"
         },
+        "service_tier": {
+          "minLength": 1,
+          "type": "string",
+          "description": "Provider-defined service tier this price applies to, e.g. a batch or priority tier.\n\n`None` is the default/standard pricing, used when no tier or an unknown tier is requested.\nTier names are provider-specific (e.g. Google uses 'batch', 'flex', 'priority'); this is\ndeliberately a free-form string so the data model stays provider-agnostic.",
+          "title": "Service Tier"
+        },
         "prices": {
           "$ref": "#/$defs/ModelPrice",
           "description": "Prices for this condition."

@@ -2053,14 +2053,28 @@ providers: list[Provider] = [
                 name='Gemini 3 Flash Preview',
                 description="Google's ultra-fast frontier model optimized for speed and efficiency. Delivers state-of-the-art performance while maintaining low latency and cost, with improved reasoning and coding capabilities.",
                 context_window=1000000,
-                price_comments='See https://ai.google.dev/gemini-api/docs/pricing. Standard pricing shown; Batch API offers 50% discount on input/output.',
-                prices=ModelPrice(
-                    input_mtok=Decimal('0.5'),
-                    cache_read_mtok=Decimal('0.05'),
-                    output_mtok=Decimal('3'),
-                    input_audio_mtok=Decimal('1'),
-                    cache_audio_read_mtok=Decimal('0.1'),
-                ),
+                price_comments='See https://ai.google.dev/gemini-api/docs/pricing. The default price is the standard tier; the `batch` service tier is priced at 50% of standard.',
+                prices=[
+                    ConditionalPrice(
+                        prices=ModelPrice(
+                            input_mtok=Decimal('0.5'),
+                            cache_read_mtok=Decimal('0.05'),
+                            output_mtok=Decimal('3'),
+                            input_audio_mtok=Decimal('1'),
+                            cache_audio_read_mtok=Decimal('0.1'),
+                        )
+                    ),
+                    ConditionalPrice(
+                        service_tier='batch',
+                        prices=ModelPrice(
+                            input_mtok=Decimal('0.25'),
+                            cache_read_mtok=Decimal('0.025'),
+                            output_mtok=Decimal('1.5'),
+                            input_audio_mtok=Decimal('0.5'),
+                            cache_audio_read_mtok=Decimal('0.05'),
+                        ),
+                    ),
+                ],
             ),
             ModelInfo(
                 id='gemini-3-pro-image-preview',
@@ -2133,8 +2147,26 @@ providers: list[Provider] = [
                 name='Gemini 3.5 Flash',
                 description="Google's most intelligent model built for speed, combining frontier intelligence with improved reasoning, coding, and multimodal understanding.",
                 context_window=1000000,
-                price_comments='See https://ai.google.dev/gemini-api/docs/pricing. Standard tier pricing shown; Batch and Flex tiers offer 50% discount on input/output.',
-                prices=ModelPrice(input_mtok=Decimal('1.5'), cache_read_mtok=Decimal('0.15'), output_mtok=Decimal('9')),
+                price_comments='See https://ai.google.dev/gemini-api/docs/pricing. The default price is the standard tier; the `batch` and `flex` service tiers are priced at 50% of standard.',
+                prices=[
+                    ConditionalPrice(
+                        prices=ModelPrice(
+                            input_mtok=Decimal('1.5'), cache_read_mtok=Decimal('0.15'), output_mtok=Decimal('9')
+                        )
+                    ),
+                    ConditionalPrice(
+                        service_tier='batch',
+                        prices=ModelPrice(
+                            input_mtok=Decimal('0.75'), cache_read_mtok=Decimal('0.075'), output_mtok=Decimal('4.5')
+                        ),
+                    ),
+                    ConditionalPrice(
+                        service_tier='flex',
+                        prices=ModelPrice(
+                            input_mtok=Decimal('0.75'), cache_read_mtok=Decimal('0.075'), output_mtok=Decimal('4.5')
+                        ),
+                    ),
+                ],
             ),
             ModelInfo(
                 id='gemini-embedding-001',

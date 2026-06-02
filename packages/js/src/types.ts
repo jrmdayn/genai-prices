@@ -38,6 +38,9 @@ export interface ModelPrice {
 export interface ConditionalPrice {
   constraint?: StartDateConstraint | TimeOfDateConstraint
   prices: ModelPrice
+  // Provider-defined service tier this price applies to (e.g. 'batch', 'priority').
+  // Undefined is the default/standard pricing, used when no tier or an unknown tier is requested.
+  service_tier?: string
 }
 
 export interface StartDateConstraint {
@@ -155,5 +158,7 @@ export interface PriceOptions {
   provider?: Provider
   providerApiUrl?: string
   providerId?: string
+  // The provider service tier the request used (e.g. 'batch'); undefined uses the default tier.
+  serviceTier?: string
   timestamp?: Date
 }

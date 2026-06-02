@@ -123,7 +123,11 @@ class ExtractedUsage:
     auto_update_timestamp: datetime | None
 
     def calc_price(
-        self, *, genai_request_timestamp: datetime | None = None, model: ModelInfo | None = None
+        self,
+        *,
+        genai_request_timestamp: datetime | None = None,
+        model: ModelInfo | None = None,
+        service_tier: str | None = None,
     ) -> PriceCalculation:
         """Calculate the price for the given usage.
 
@@ -131,6 +135,7 @@ class ExtractedUsage:
             genai_request_timestamp: The timestamp of the request to the GenAI service, use `None` to use the current
                 time.
             model: The model to calculate the price for, if `None` the model from the response data is used.
+            service_tier: The provider service tier the request used (e.g. 'batch'), use `None` for the default tier.
         """
         model = model or self.model
         if model is None:
@@ -141,6 +146,7 @@ class ExtractedUsage:
             self.provider,
             genai_request_timestamp=genai_request_timestamp,
             auto_update_timestamp=self.auto_update_timestamp,
+            service_tier=service_tier,
         )
 
     def __repr__(self) -> str:
@@ -546,15 +552,20 @@ class ModelInfo:
     def is_match(self, model_ref: str) -> bool:
         return self.match.is_match(model_ref.lower())
 
-    def get_prices(self, request_timestamp: datetime) -> ModelPrice:
+    def get_prices(self, request_timestamp: datetime, service_tier: str | None = None) -> ModelPrice:
         if isinstance(self.prices, ModelPrice):
             return self.prices
         else:
+            # Select the entries for the requested service tier; fall back to the default
+            # (no service tier) entries when no tier is requested or the requested tier is unknown.
+            candidates = [p for p in self.prices if p.service_tier == service_tier] if service_tier else []
+            if not candidates:
+                candidates = [p for p in self.prices if p.service_tier is None]
             # reversed because the last price takes precedence
-            for conditional_price in reversed(self.prices):
+            for conditional_price in reversed(candidates):
                 if conditional_price.constraint is None or conditional_price.constraint.active(request_timestamp):
                     return conditional_price.prices
-            return self.prices[0].prices
+            return candidates[0].prices
 
     def calc_price(
         self,
@@ -563,11 +574,12 @@ class ModelInfo:
         *,
         genai_request_timestamp: datetime | None = None,
         auto_update_timestamp: datetime | None = None,
+        service_tier: str | None = None,
     ) -> PriceCalculation:
         """Calculate the price for the given usage."""
         genai_request_timestamp = genai_request_timestamp or datetime.now(tz=timezone.utc)
 
-        model_price = self.get_prices(genai_request_timestamp)
+        model_price = self.get_prices(genai_request_timestamp, service_tier)
         price = model_price.calc_price(usage)
         return PriceCalculation(
             input_price=price['input_price'],
@@ -808,6 +820,12 @@ class ConditionalPrice:
     """Timestamp when this price starts, None means this price is always valid."""
 
     _: dataclasses.KW_ONLY
+
+    service_tier: str | None = None
+    """Provider-defined service tier this price applies to (e.g. 'batch', 'priority').
+
+    `None` is the default/standard pricing, used when no tier or an unknown tier is requested.
+    """
 
     prices: ModelPrice
     """Prices for this condition."""

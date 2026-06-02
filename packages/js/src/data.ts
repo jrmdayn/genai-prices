@@ -3594,14 +3594,28 @@ export const data: Provider[] = [
         },
         context_window: 1000000,
         price_comments:
-          'See https://ai.google.dev/gemini-api/docs/pricing. Standard pricing shown; Batch API offers 50% discount on input/output.',
-        prices: {
-          input_mtok: 0.5,
-          cache_read_mtok: 0.05,
-          output_mtok: 3,
-          input_audio_mtok: 1,
-          cache_audio_read_mtok: 0.1,
-        },
+          'See https://ai.google.dev/gemini-api/docs/pricing. The default price is the standard tier; the `batch` service tier is priced at 50% of standard.',
+        prices: [
+          {
+            prices: {
+              input_mtok: 0.5,
+              cache_read_mtok: 0.05,
+              output_mtok: 3,
+              input_audio_mtok: 1,
+              cache_audio_read_mtok: 0.1,
+            },
+          },
+          {
+            service_tier: 'batch',
+            prices: {
+              input_mtok: 0.25,
+              cache_read_mtok: 0.025,
+              output_mtok: 1.5,
+              input_audio_mtok: 0.5,
+              cache_audio_read_mtok: 0.05,
+            },
+          },
+        ],
       },
       {
         id: 'gemini-3-pro-image-preview',
@@ -3752,12 +3766,32 @@ export const data: Provider[] = [
         },
         context_window: 1000000,
         price_comments:
-          'See https://ai.google.dev/gemini-api/docs/pricing. Standard tier pricing shown; Batch and Flex tiers offer 50% discount on input/output.',
-        prices: {
-          input_mtok: 1.5,
-          cache_read_mtok: 0.15,
-          output_mtok: 9,
-        },
+          'See https://ai.google.dev/gemini-api/docs/pricing. The default price is the standard tier; the `batch` and `flex` service tiers are priced at 50% of standard.',
+        prices: [
+          {
+            prices: {
+              input_mtok: 1.5,
+              cache_read_mtok: 0.15,
+              output_mtok: 9,
+            },
+          },
+          {
+            service_tier: 'batch',
+            prices: {
+              input_mtok: 0.75,
+              cache_read_mtok: 0.075,
+              output_mtok: 4.5,
+            },
+          },
+          {
+            service_tier: 'flex',
+            prices: {
+              input_mtok: 0.75,
+              cache_read_mtok: 0.075,
+              output_mtok: 4.5,
+            },
+          },
+        ],
       },
       {
         id: 'gemini-embedding-001',

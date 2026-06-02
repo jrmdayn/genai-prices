@@ -19,6 +19,7 @@ def calc_price(
     *,
     provider_id: types.ProviderID | str | None = None,
     genai_request_timestamp: datetime | None = None,
+    service_tier: str | None = None,
 ) -> types.PriceCalculation: ...
 
 
@@ -29,6 +30,7 @@ def calc_price(
     *,
     provider_api_url: str | None = None,
     genai_request_timestamp: datetime | None = None,
+    service_tier: str | None = None,
 ) -> types.PriceCalculation: ...
 
 
@@ -39,6 +41,7 @@ def calc_price(
     provider_id: types.ProviderID | str | None = None,
     provider_api_url: str | None = None,
     genai_request_timestamp: datetime | None = None,
+    service_tier: str | None = None,
 ) -> types.PriceCalculation:
     """Calculate the price of an LLM API call.
 
@@ -51,11 +54,15 @@ def calc_price(
         provider_id: The ID of the provider to calculate the price for.
         provider_api_url: The API URL of the provider to calculate the price for.
         genai_request_timestamp: The timestamp of the request to the GenAI service, use `None` to use the current time.
+        service_tier: The provider service tier the request used (e.g. 'batch' or 'priority' for Google), use `None`
+            for the default tier. Unknown tiers fall back to the default pricing.
 
     Returns:
         The price calculation details.
     """
-    return data_snapshot.get_snapshot().calc(usage, model_ref, provider_id, provider_api_url, genai_request_timestamp)
+    return data_snapshot.get_snapshot().calc(
+        usage, model_ref, provider_id, provider_api_url, genai_request_timestamp, service_tier
+    )
 
 
 @overload

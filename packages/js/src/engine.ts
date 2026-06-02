@@ -30,7 +30,6 @@ function calcTieredPrice(tiered: TieredPrices, tokens: number, totalInputTokens:
   return (applicablePrice * tokens) / 1_000_000
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function calcMtokPrice(
   price: number | TieredPrices | undefined,
   tokens: number | undefined,
@@ -116,14 +115,20 @@ export function calcPrice(usage: Usage, modelPrice: ModelPrice): ModelPriceCalcu
   }
 }
 
-export function getActiveModelPrice(model: ModelInfo, timestamp: Date): ModelPrice {
+export function getActiveModelPrice(model: ModelInfo, timestamp: Date, serviceTier?: string): ModelPrice {
   if (!Array.isArray(model.prices)) {
     return model.prices
   }
+  // Select the entries for the requested service tier; fall back to the default (no service tier)
+  // entries when no tier is requested or the requested tier is unknown.
+  let candidates = serviceTier ? model.prices.filter((p) => p.service_tier === serviceTier) : []
+  if (candidates.length === 0) {
+    candidates = model.prices.filter((p) => p.service_tier === undefined)
+  }
   // Conditional prices: last active wins
-  for (let i = model.prices.length - 1; i >= 0; i--) {
+  for (let i = candidates.length - 1; i >= 0; i--) {
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    const cond = model.prices[i]!
+    const cond = candidates[i]!
     const constraint = cond.constraint
 
     if (constraint === undefined) {
@@ -156,7 +161,7 @@ export function getActiveModelPrice(model: ModelInfo, timestamp: Date): ModelPri
   }
   // Fallback to first
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-  return model.prices[0]!.prices
+  return candidates[0]!.prices
 }
 
 export function matchLogic(logic: MatchLogic, text: string): boolean {
